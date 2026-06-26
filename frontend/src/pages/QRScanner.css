@@ -1,0 +1,253 @@
+.qr-scanner-container {
+  min-height: 100vh;
+  width: 100%;
+  margin: 0;
+  padding: 20px;
+  box-sizing: border-box;
+
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+}
+
+.scanner-card {
+  background: white;
+  padding: 2rem;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.scanner-title {
+  text-align: center;
+  color: #333;
+  margin-bottom: 2rem;
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.scanner-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.qr-display {
+  text-align: center;
+  background: #f8f9fa;
+  padding: 1.5rem;
+  border-radius: 10px;
+  border: 2px solid #e9ecef;
+}
+
+.qr-display h3 {
+  margin: 0 0 1rem 0;
+  color: #333;
+}
+
+.qr-image {
+  max-width: 200px;
+  height: auto;
+  border: 3px solid #fff;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.qr-code-text {
+  font-family: monospace;
+  background: #e9ecef;
+  padding: 0.5rem;
+  border-radius: 5px;
+  margin: 1rem 0;
+  word-break: break-all;
+  font-size: 0.9rem;
+}
+
+.expiry-info {
+  color: #dc3545;
+  font-weight: 600;
+  margin: 0.5rem 0 0 0;
+}
+
+.manual-input-section {
+  background: #f8f9fa;
+  padding: 1.5rem;
+  border-radius: 10px;
+  border: 2px solid #e9ecef;
+}
+
+.manual-input-section h3 {
+  margin: 0 0 1rem 0;
+  color: #333;
+  text-align: center;
+}
+
+.qr-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid #e1e5e9;
+  border-radius: 5px;
+  font-size: 1rem;
+  margin-bottom: 1rem;
+  font-family: monospace;
+}
+
+.qr-input:focus {
+  outline: none;
+  border-color: #0ea5e9;
+}
+
+.submit-code-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  color: white;
+  border: none;
+  padding: 0.75rem;
+  border-radius: 5px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.submit-code-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.refresh-section {
+  text-align: center;
+}
+
+.refresh-btn {
+  background: #28a745;
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 5px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.refresh-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.scan-result {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.result-section {
+  background: #f8f9fa;
+  padding: 1rem;
+  border-radius: 5px;
+  border-left: 4px solid #0ea5e9;
+}
+
+.result-section h3 {
+  margin: 0 0 0.5rem 0;
+  color: #333;
+  font-size: 1.1rem;
+}
+
+.result-section p {
+  margin: 0;
+  color: #666;
+  word-break: break-all;
+}
+
+.qr-data {
+  font-family: monospace;
+  background: #e9ecef;
+  padding: 0.5rem;
+  border-radius: 3px;
+  font-size: 0.9rem;
+}
+
+.accuracy {
+  font-size: 0.9rem;
+  color: #888;
+  margin-top: 0.25rem !important;
+}
+
+.message {
+  padding: 1rem;
+  border-radius: 5px;
+  text-align: center;
+  font-weight: 500;
+}
+
+.message.success {
+  background-color: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.message.error {
+  background-color: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.location-btn, .mark-btn, .reset-btn {
+  padding: 0.75rem;
+  border: none;
+  border-radius: 5px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.location-btn {
+  background: #28a745;
+  color: white;
+}
+
+.location-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.mark-btn {
+  background: #0ea5e9;
+  color: white;
+}
+
+.mark-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.reset-btn {
+  background: #6c757d;
+  color: white;
+}
+
+.reset-btn:hover {
+  transform: translateY(-2px);
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+@media (max-width: 600px) {
+  .scanner-card {
+    padding: 1.5rem;
+    margin: 1rem;
+  }
+  
+  .scanner-title {
+    font-size: 1.5rem;
+  }
+}
