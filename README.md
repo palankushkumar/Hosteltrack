@@ -37,6 +37,12 @@ copy .env.example .env   # Windows
 npm install
 ```
 
+### Default login (auto-created on first start)
+| Role | Email | Password |
+|------|-------|----------|
+| Warden | `warden@hostel.com` | `warden12345` |
+| Student | (register one via the student login page) | — |
+
 ## 3. Run in Development
 
 Terminal 1 (backend):
