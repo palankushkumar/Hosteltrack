@@ -27,12 +27,34 @@ const WardenLogin = () => {
     });
   };
 
+  const validate = () => {
+    if (!formData.email.includes('@')) {
+      setError('Please enter a valid email address');
+      return false;
+    }
+    if (formData.password.length < 6) {
+      setError('Password must be at least 6 characters');
+      return false;
+    }
+    if (!isLogin && !formData.name.trim()) {
+      setError('Full name is required');
+      return false;
+    }
+    if (!isLogin && !formData.studentId.trim()) {
+      setError('Employee ID is required');
+      return false;
+    }
+    return true;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
     setSuccess('');
 
+    if (!validate()) return;
+
+    setLoading(true);
     try {
       if (isLogin) {
         const result = await login(formData.email, formData.password, 'warden');

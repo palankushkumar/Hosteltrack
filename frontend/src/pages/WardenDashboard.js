@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../utils/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { wardenAPI } from '../services/api';
+import { wardenAPI, leaveAPI, notificationAPI, qrAPI } from '../services/api';
 import './WardenDashboard.css';
 
 const WardenDashboard = () => {
@@ -9,15 +9,13 @@ const WardenDashboard = () => {
   const [dashboardStats, setDashboardStats] = useState(null);
   const [students, setStudents] = useState([]);
   const [attendanceReport, setAttendanceReport] = useState(null);
+  const [leaveRequests, setLeaveRequests] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [qrCode, setQrCode] = useState(null);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchDashboardData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSection]);
-
-  const fetchDashboardData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       if (activeSection === 'dashboard') {
         const response = await wardenAPI.getDashboardStats();
@@ -28,11 +26,21 @@ const WardenDashboard = () => {
       } else if (activeSection === 'attendance') {
         const response = await wardenAPI.getAttendanceReport();
         setAttendanceReport(response.data);
+      } else if (activeSection === 'leave') {
+        const response = await leaveAPI.getAll();
+        setLeaveRequests(response.data.leaves);
+      } else if (activeSection === 'notifications') {
+        const response = await notificationAPI.getAll();
+        setNotifications(response.data.notifications);
       }
     } catch (error) {
       console.error('Error fetching data:', error);
     }
-  };
+  }, [activeSection]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const handleLogout = () => {
     logout();
@@ -44,15 +52,19 @@ const WardenDashboard = () => {
       case 'dashboard':
         return <DashboardContent stats={dashboardStats} />;
       case 'students':
-        return <StudentsContent students={students} />;
+        return <StudentsContent students={students} onAdd={() => fetchData()} />;
       case 'attendance':
         return <AttendanceContent report={attendanceReport} />;
       case 'qr':
-        return <QRCodeContent />;
+        return <QRCodeContent qrCode={qrCode} onGenerate={() => {
+          qrAPI.generate().then(r => setQrCode(r.data)).catch(() => {});
+        }} />;
       case 'leave':
-        return <LeaveRequestsContent />;
+        return <LeaveRequestsContent leaves={leaveRequests} onRefresh={fetchData} />;
       case 'notifications':
-        return <NotificationsContent />;
+        return <NotificationsContent notifications={notifications} onRead={(id) => {
+          notificationAPI.markAsRead(id).then(fetchData);
+        }} />;
       case 'settings':
         return <SettingsContent />;
       default:
@@ -194,15 +206,56 @@ const DashboardContent = ({ stats }) => {
 };
 
 // Students Content Component
-const StudentsContent = ({ students }) => {
-  if (!students) return <div className="loading">Loading...</div>;
+const StudentsContent = ({ students, onAdd }) => {
+  const [search, setSearch] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({ name: '', email: '', password: '', studentId: '', department: '', year: '', roomNo: '' });
+
+  const filtered = students.filter(s =>
+    !search || s.name.toLowerCase().includes(search.toLowerCase()) ||
+    s.student_id.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const handleAdd = async (e) => {
+    e.preventDefault();
+    try {
+      await wardenAPI.addStudent(form);
+      setShowAdd(false);
+      setForm({ name: '', email: '', password: '', studentId: '', department: '', year: '', roomNo: '' });
+      onAdd();
+    } catch (error) {
+      alert(error.response?.data?.message || 'Error adding student');
+    }
+  };
 
   return (
     <div className="students-content">
       <div className="content-actions">
-        <input type="text" placeholder="Search students..." className="search-input" />
-        <button className="add-btn">+ Add Student</button>
+        <input type="text" placeholder="Search students..." className="search-input" value={search} onChange={e => setSearch(e.target.value)} />
+        <button className="add-btn" onClick={() => setShowAdd(true)}>+ Add Student</button>
       </div>
+
+      {showAdd && (
+        <div className="modal-overlay">
+          <div className="modal">
+            <h3>Add Student</h3>
+            <form onSubmit={handleAdd}>
+              <input placeholder="Full Name *" value={form.name} onChange={e => setForm({...form, name: e.target.value})} required />
+              <input placeholder="Email *" type="email" value={form.email} onChange={e => setForm({...form, email: e.target.value})} required />
+              <input placeholder="Password *" type="password" value={form.password} onChange={e => setForm({...form, password: e.target.value})} required />
+              <input placeholder="Student ID *" value={form.studentId} onChange={e => setForm({...form, studentId: e.target.value})} required />
+              <input placeholder="Department" value={form.department} onChange={e => setForm({...form, department: e.target.value})} />
+              <input placeholder="Year" value={form.year} onChange={e => setForm({...form, year: e.target.value})} />
+              <input placeholder="Room No" value={form.roomNo} onChange={e => setForm({...form, roomNo: e.target.value})} />
+              <div className="modal-actions">
+                <button type="submit" className="save-btn">Add</button>
+                <button type="button" className="cancel-btn" onClick={() => setShowAdd(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       <div className="table-container">
         <table className="data-table">
           <thead>
@@ -217,8 +270,8 @@ const StudentsContent = ({ students }) => {
             </tr>
           </thead>
           <tbody>
-            {students.length > 0 ? (
-              students.map((student) => (
+            {filtered.length > 0 ? (
+              filtered.map((student) => (
                 <tr key={student.id}>
                   <td>{student.student_id}</td>
                   <td>{student.name}</td>
@@ -243,26 +296,60 @@ const StudentsContent = ({ students }) => {
 
 // Attendance Content Component
 const AttendanceContent = ({ report }) => {
-  if (!report) return <div className="loading">Loading attendance data...</div>;
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [localReport, setLocalReport] = useState(report);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => { setLocalReport(report); }, [report]);
+
+  const fetchByDate = async (date) => {
+    setSelectedDate(date);
+    setLoading(true);
+    try {
+      const res = await wardenAPI.getAttendanceReport({ date });
+      setLocalReport(res.data);
+    } catch (error) {
+      console.error('Error fetching attendance:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      const res = await wardenAPI.exportAttendance({ date: selectedDate });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `attendance-${selectedDate}.csv`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Export error:', error);
+    }
+  };
+
+  if (loading) return <div className="loading">Loading attendance data...</div>;
+  if (!localReport) return <div className="loading">Loading attendance data...</div>;
 
   return (
     <div className="attendance-content">
       <div className="content-actions">
-        <input type="date" className="date-input" defaultValue={new Date().toISOString().split('T')[0]} />
-        <button className="export-btn">Export Report</button>
+        <input type="date" className="date-input" value={selectedDate} onChange={e => fetchByDate(e.target.value)} />
+        <button className="export-btn" onClick={handleExport}>Export CSV</button>
       </div>
       <div className="attendance-summary">
         <div className="summary-card">
           <h3>Present</h3>
-          <p className="summary-number present">{report.statistics?.present || 0}</p>
+          <p className="summary-number present">{localReport.statistics?.present || 0}</p>
         </div>
         <div className="summary-card">
           <h3>Absent</h3>
-          <p className="summary-number absent">{report.statistics?.absent || 0}</p>
+          <p className="summary-number absent">{localReport.statistics?.absent || 0}</p>
         </div>
         <div className="summary-card">
           <h3>Attendance Rate</h3>
-          <p className="summary-number rate">{report.statistics?.rate || 0}%</p>
+          <p className="summary-number rate">{localReport.statistics?.rate || 0}%</p>
         </div>
       </div>
       <div className="table-container">
@@ -277,8 +364,8 @@ const AttendanceContent = ({ report }) => {
             </tr>
           </thead>
           <tbody>
-            {report.attendance && report.attendance.length > 0 ? (
-              report.attendance.map((record) => (
+            {localReport.attendance && localReport.attendance.length > 0 ? (
+              localReport.attendance.map((record) => (
                 <tr key={record.id}>
                   <td>{record.student_id}</td>
                   <td>{record.name}</td>
@@ -300,93 +387,93 @@ const AttendanceContent = ({ report }) => {
 };
 
 // QR Code Content Component
-const QRCodeContent = () => (
+const QRCodeContent = ({ qrCode, onGenerate }) => (
   <div className="qr-content">
     <div className="qr-section">
       <h2>Generate QR Code</h2>
-      <button className="generate-btn">Generate New QR Code</button>
+      <button className="generate-btn" onClick={onGenerate}>Generate New QR Code</button>
       <div className="qr-display">
-        <div className="qr-placeholder">
-          <span className="qr-icon">📱</span>
-          <p>QR Code will appear here</p>
-        </div>
-      </div>
-      <div className="qr-info">
-        <p><strong>Valid for:</strong> 24 hours</p>
-        <p><strong>Expires:</strong> Tomorrow, 8:00 AM</p>
+        {qrCode ? (
+          <div className="qr-image-container">
+            <img src={qrCode.qrCode} alt="QR Code" className="qr-image" />
+            <p className="qr-data-text">{qrCode.qrData}</p>
+            <p className="qr-expiry">Expires: {new Date(qrCode.expiresAt).toLocaleTimeString()}</p>
+          </div>
+        ) : (
+          <div className="qr-placeholder">
+            <span className="qr-icon">📱</span>
+            <p>Click "Generate New QR Code" to create one</p>
+          </div>
+        )}
       </div>
     </div>
   </div>
 );
 
 // Leave Requests Content Component
-const LeaveRequestsContent = () => (
-  <div className="leave-content">
-    <div className="leave-filters">
-      <button className="filter-btn active">All</button>
-      <button className="filter-btn">Pending</button>
-      <button className="filter-btn">Approved</button>
-      <button className="filter-btn">Rejected</button>
-    </div>
-    <div className="leave-list">
-      <div className="leave-card">
-        <div className="leave-header">
-          <h3>Jane Smith</h3>
-          <span className="leave-status pending">Pending</span>
-        </div>
-        <div className="leave-details">
-          <p><strong>Reason:</strong> Medical emergency</p>
-          <p><strong>From:</strong> May 16, 2026</p>
-          <p><strong>To:</strong> May 18, 2026</p>
-        </div>
-        <div className="leave-actions">
-          <button className="approve-btn">Approve</button>
-          <button className="reject-btn">Reject</button>
-        </div>
+const LeaveRequestsContent = ({ leaves, onRefresh }) => {
+  const [filter, setFilter] = useState('all');
+
+  const handleStatus = async (id, status) => {
+    try {
+      await leaveAPI.updateStatus(id, status);
+      onRefresh();
+    } catch (error) {
+      console.error('Error updating leave status:', error);
+    }
+  };
+
+  const filteredLeaves = filter === 'all' ? leaves : leaves.filter(l => l.status === filter);
+
+  return (
+    <div className="leave-content">
+      <div className="leave-filters">
+        {['all', 'pending', 'approved', 'rejected'].map(f => (
+          <button key={f} className={`filter-btn ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>
+            {f.charAt(0).toUpperCase() + f.slice(1)}
+          </button>
+        ))}
       </div>
-      <div className="leave-card">
-        <div className="leave-header">
-          <h3>Tom Brown</h3>
-          <span className="leave-status approved">Approved</span>
-        </div>
-        <div className="leave-details">
-          <p><strong>Reason:</strong> Family function</p>
-          <p><strong>From:</strong> May 10, 2026</p>
-          <p><strong>To:</strong> May 12, 2026</p>
-        </div>
+      <div className="leave-list">
+        {filteredLeaves.length > 0 ? filteredLeaves.map(leave => (
+          <div key={leave.id} className="leave-card">
+            <div className="leave-header">
+              <h3>{leave.name}</h3>
+              <span className={`leave-status ${leave.status}`}>{leave.status}</span>
+            </div>
+            <div className="leave-details">
+              <p><strong>Reason:</strong> {leave.reason}</p>
+              <p><strong>From:</strong> {new Date(leave.from_date).toLocaleDateString()}</p>
+              <p><strong>To:</strong> {new Date(leave.to_date).toLocaleDateString()}</p>
+              {leave.room_no && <p><strong>Room:</strong> {leave.room_no}</p>}
+            </div>
+            {leave.status === 'pending' && (
+              <div className="leave-actions">
+                <button className="approve-btn" onClick={() => handleStatus(leave.id, 'approved')}>Approve</button>
+                <button className="reject-btn" onClick={() => handleStatus(leave.id, 'rejected')}>Reject</button>
+              </div>
+            )}
+          </div>
+        )) : <p className="no-data">No leave requests found</p>}
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 // Notifications Content Component
-const NotificationsContent = () => (
+const NotificationsContent = ({ notifications, onRead }) => (
   <div className="notifications-content">
     <div className="notification-list">
-      <div className="notification-item unread">
-        <div className="notification-icon">🔔</div>
-        <div className="notification-content">
-          <h4>New Leave Request</h4>
-          <p>Jane Smith has submitted a leave request</p>
-          <span className="notification-time">5 minutes ago</span>
+      {notifications.length > 0 ? notifications.map(n => (
+        <div key={n.id} className={`notification-item ${!n.is_read ? 'unread' : ''}`} onClick={() => !n.is_read && onRead(n.id)}>
+          <div className="notification-icon">{n.type === 'alert' ? '⚠️' : n.type === 'success' ? '✅' : '🔔'}</div>
+          <div className="notification-content">
+            <h4>{n.title}</h4>
+            <p>{n.message}</p>
+            <span className="notification-time">{new Date(n.created_at).toLocaleString()}</span>
+          </div>
         </div>
-      </div>
-      <div className="notification-item unread">
-        <div className="notification-icon">⚠️</div>
-        <div className="notification-content">
-          <h4>Attendance Alert</h4>
-          <p>3 students haven't marked attendance today</p>
-          <span className="notification-time">1 hour ago</span>
-        </div>
-      </div>
-      <div className="notification-item">
-        <div className="notification-icon">✅</div>
-        <div className="notification-content">
-          <h4>System Update</h4>
-          <p>Attendance system updated successfully</p>
-          <span className="notification-time">2 hours ago</span>
-        </div>
-      </div>
+      )) : <p className="no-data">No notifications</p>}
     </div>
   </div>
 );

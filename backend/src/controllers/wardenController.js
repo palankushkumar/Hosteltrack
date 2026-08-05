@@ -100,8 +100,65 @@ const getAttendanceReport = async (req, res) => {
   }
 };
 
+const exportAttendanceCSV = async (req, res) => {
+  try {
+    const { date } = req.query;
+    const targetDate = date || new Date().toISOString().split('T')[0];
+
+    const [attendance] = await pool.execute(
+      `SELECT u.student_id, u.name, u.department, u.room_no, 
+              a.time, a.status, a.latitude, a.longitude
+       FROM attendance a
+       JOIN users u ON a.user_id = u.id
+       WHERE a.date = ?
+       ORDER BY a.time DESC`,
+      [targetDate]
+    );
+
+    const header = 'Student ID,Name,Department,Room,Time,Status,Latitude,Longitude\n';
+    const rows = attendance.map(a =>
+      `${a.student_id},"${a.name}",${a.department || ''},${a.room_no || ''},${a.time},${a.status},${a.latitude},${a.longitude}`
+    ).join('\n');
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename=attendance-${targetDate}.csv`);
+    res.status(200).send(header + rows);
+  } catch (error) {
+    console.error('Export CSV error:', error);
+    res.status(500).json({ message: 'Server error exporting attendance' });
+  }
+};
+
+const addStudent = async (req, res) => {
+  try {
+    const { name, email, password, studentId, department, year, roomNo } = req.body;
+
+    if (!name || !email || !password || !studentId) {
+      return res.status(400).json({ message: 'Name, email, password, and student ID are required' });
+    }
+
+    const bcrypt = require('bcryptjs');
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const [result] = await pool.execute(
+      'INSERT INTO users (name, email, password, student_id, user_type, department, year, room_no) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [name, email, hashedPassword, studentId, 'student', department || null, year || null, roomNo || null]
+    );
+
+    res.status(201).json({ message: 'Student added successfully', id: result.insertId });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(400).json({ message: 'Email or student ID already exists' });
+    }
+    console.error('Add student error:', error);
+    res.status(500).json({ message: 'Server error adding student' });
+  }
+};
+
 module.exports = {
   getDashboardStats,
   getAllStudents,
-  getAttendanceReport
+  getAttendanceReport,
+  exportAttendanceCSV,
+  addStudent
 };

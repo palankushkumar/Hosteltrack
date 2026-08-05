@@ -1,7 +1,14 @@
 .login-container {
   min-height: 100vh;
+  width: 100vw;
+  margin: 0;
+  padding: 0;
   background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
-  padding: 1rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  left: 0;
 }
 
 .login-card {

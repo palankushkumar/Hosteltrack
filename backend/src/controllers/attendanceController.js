@@ -58,12 +58,6 @@ const markAttendance = async (req, res) => {
       [userId, studentId, date, time, latitude, longitude, status, qrData]
     );
 
-    // Mark QR code as used
-    await pool.execute(
-      'UPDATE qr_codes SET is_active = FALSE WHERE code_data = ?',
-      [qrData]
-    );
-
     res.status(201).json({
       message: 'Attendance marked successfully',
       attendance: {
@@ -87,19 +81,24 @@ const getAttendanceHistory = async (req, res) => {
   try {
     const userId = req.user.userId;
     const { limit = 30, offset = 0 } = req.query;
-    const limitNum = parseInt(limit) || 30;
-    const offsetNum = parseInt(offset) || 0;
+    const limitNum = Math.max(1, Math.min(parseInt(limit) || 30, 100));
+    const offsetNum = Math.max(0, parseInt(offset) || 0);
 
     const [attendance] = await pool.execute(
       `SELECT id, date, time, latitude, longitude, status, qr_code_data, created_at 
        FROM attendance 
        WHERE user_id = ? 
        ORDER BY date DESC, time DESC 
-       LIMIT ? OFFSET ?`,
-      [userId, limitNum, offsetNum]
+       LIMIT ${limitNum} OFFSET ${offsetNum}`,
+      [userId]
     );
 
-    // Get attendance statistics
+    const [countResult] = await pool.execute(
+      'SELECT COUNT(*) as total FROM attendance WHERE user_id = ?',
+      [userId]
+    );
+    const totalRecords = countResult[0].total;
+
     const [stats] = await pool.execute(
       `SELECT 
         COUNT(*) as total_days,
@@ -112,7 +111,13 @@ const getAttendanceHistory = async (req, res) => {
 
     res.status(200).json({
       attendance,
-      statistics: stats[0]
+      statistics: stats[0],
+      pagination: {
+        total: totalRecords,
+        limit: limitNum,
+        offset: offsetNum,
+        hasMore: offsetNum + limitNum < totalRecords
+      }
     });
   } catch (error) {
     console.error('Attendance history error:', error);

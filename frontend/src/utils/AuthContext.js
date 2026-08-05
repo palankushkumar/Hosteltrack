@@ -33,7 +33,6 @@ export const AuthProvider = ({ children }) => {
       const response = await authAPI.login({ email, password });
       const { token, user: userData } = response.data;
       
-      // Use userType from the response user data, fallback to parameter
       const actualUserType = userData.userType || userTypeParam;
       
       localStorage.setItem('token', token);

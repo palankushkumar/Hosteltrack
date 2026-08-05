@@ -21,7 +21,7 @@ const Navbar = () => {
   return (
     <nav className="navbar">
       <div className="nav-container">
-        <Link to="/dashboard" className="nav-logo">
+        <Link to={userType === 'warden' ? '/warden-dashboard' : '/dashboard'} className="nav-logo">
           Hostel Attendance
         </Link>
         

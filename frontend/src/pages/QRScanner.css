@@ -1,11 +1,15 @@
 .qr-scanner-container {
   min-height: 100vh;
-  width: 100%;
+  width: 100vw;
   margin: 0;
-  padding: 20px;
+  padding: 0;
   box-sizing: border-box;
-
   background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  left: 0;
 }
 
 .scanner-card {
@@ -229,6 +233,84 @@
 .reset-btn {
   background: #6c757d;
   color: white;
+}
+
+.scanner-subtitle {
+  text-align: center;
+  color: #64748b;
+  margin-bottom: 0.25rem;
+}
+
+.scanner-user {
+  text-align: center;
+  color: #475569;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.scanner-already-marked {
+  background: #d4edda;
+  color: #155724;
+  padding: 1rem;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.scanner-already-marked strong {
+  text-transform: capitalize;
+}
+
+/* Scan Mode Toggle */
+.scan-mode-toggle {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.mode-btn {
+  flex: 1;
+  padding: 0.6rem 1rem;
+  border: 2px solid #0ea5e9;
+  border-radius: 8px;
+  background: white;
+  color: #0ea5e9;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mode-btn.active {
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: white;
+}
+
+.mode-btn:hover:not(.active) {
+  background: #f0f9ff;
+}
+
+/* Camera Scanner */
+.camera-section {
+  margin: 1rem 0;
+}
+
+.qr-reader-container {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid #e2e8f0;
+}
+
+.cancel-camera-btn {
+  display: block;
+  margin: 0.5rem auto;
+  padding: 0.5rem 1rem;
+  background: #ef4444;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
 }
 
 .reset-btn:hover {

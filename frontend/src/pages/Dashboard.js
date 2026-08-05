@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { attendanceAPI } from '../services/api';
+import React, { useState, useEffect, useCallback } from 'react';
+import { attendanceAPI, leaveAPI } from '../services/api';
 import { useAuth } from '../utils/AuthContext';
+import MarkAttendance from '../components/MarkAttendance';
 import './Dashboard.css';
 
 const Dashboard = () => {
@@ -9,47 +10,68 @@ const Dashboard = () => {
   const [statistics, setStatistics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const pageSize = 30;
+
+  const [showLeaveForm, setShowLeaveForm] = useState(false);
+  const [leaveForm, setLeaveForm] = useState({ reason: '', from_date: '', to_date: '' });
+  const [leaveMsg, setLeaveMsg] = useState('');
 
   const { user } = useAuth();
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
 
-      // Get today's attendance
-      try {
-        const todayResponse = await attendanceAPI.getToday();
-        setTodayAttendance(todayResponse.data);
-      } catch (err) {
-        console.log('No attendance for today yet:', err.message);
-        setTodayAttendance({ marked: false });
+      if (page === 0) {
+        try {
+          const todayResponse = await attendanceAPI.getToday();
+          setTodayAttendance(todayResponse.data);
+        } catch (err) {
+          setTodayAttendance({ marked: false });
+        }
       }
 
-      // Get history and statistics
       try {
-        const historyResponse = await attendanceAPI.getHistory({ limit: 30 });
-        const {
-          attendance,
-          statistics: stats
-        } = historyResponse.data;
-        setAttendanceHistory(attendance || []);
+        const historyResponse = await attendanceAPI.getHistory({ limit: pageSize, offset: page * pageSize });
+        const { attendance, statistics: stats, pagination } = historyResponse.data;
+        setAttendanceHistory(prev => page === 0 ? (attendance || []) : [...prev, ...(attendance || [])]);
         setStatistics(stats || { total_days: 0, present_days: 0, absent_days: 0 });
+        setHasMore(pagination?.hasMore || false);
       } catch (err) {
-        console.log('No attendance history yet:', err.message);
-        setAttendanceHistory([]);
-        setStatistics({ total_days: 0, present_days: 0, absent_days: 0 });
+        if (page === 0) {
+          setAttendanceHistory([]);
+          setStatistics({ total_days: 0, present_days: 0, absent_days: 0 });
+        }
       }
 
     } catch (error) {
       setError('Failed to fetch dashboard data');
-      console.error('Dashboard error:', error);
     } finally {
       setLoading(false);
+    }
+  }, [page]);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  const handleAttendanceMarked = useCallback(() => {
+    setPage(0);
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  const submitLeaveRequest = async (e) => {
+    e.preventDefault();
+    try {
+      await leaveAPI.create(leaveForm);
+      setLeaveMsg('Leave request submitted successfully!');
+      setShowLeaveForm(false);
+      setLeaveForm({ reason: '', from_date: '', to_date: '' });
+    } catch (error) {
+      setLeaveMsg(error.response?.data?.message || 'Failed to submit leave request');
     }
   };
 
@@ -127,7 +149,7 @@ const Dashboard = () => {
 
               <div className="detail-box">
                 <span className="label">Roll No</span>
-                <span>{user?.roll_no || '09-CSE-2023'}</span>
+                <span>{user?.studentId || '09-CSE-2023'}</span>
               </div>
 
               <div className="detail-box">
@@ -149,7 +171,7 @@ const Dashboard = () => {
 
               <div className="detail-box">
                 <span className="label">Room No</span>
-                <span>{user?.room_no || 'A-201'}</span>
+                <span>{user?.roomNo || 'A-201'}</span>
               </div>
 
               <div className="detail-box">
@@ -194,37 +216,57 @@ const Dashboard = () => {
 
         </div>
 
-        {/* Today's Status */}
-        <div className="today-status">
-          <h2>Today's Status</h2>
-
-          {todayAttendance?.marked ? (
+        {/* Mark Attendance */}
+        <div className="mark-section">
+          <h2>Mark Attendance</h2>
+          {todayAttendance?.marked && (
             <div className="status-marked">
               <p>
-                Attendance marked as{' '}
-                <span
-                  style={{
-                    color: getStatusColor(
-                      todayAttendance.attendance?.status
-                    )
-                  }}
-                >
+                Attendance already marked today as{' '}
+                <span style={{ color: getStatusColor(todayAttendance.attendance?.status) }}>
                   {todayAttendance.attendance?.status}
-                </span>
+                </span>{' '}
+                at {formatTime(todayAttendance.attendance?.time)}
               </p>
-              <p>
-                Time: {formatTime(todayAttendance.attendance?.time)}
-              </p>
-            </div>
-          ) : (
-            <div className="status-pending">
-              <p>Attendance not marked yet for today</p>
-              <a href="/scanner" className="scan-now-btn">
-                Mark Attendance Now
-              </a>
             </div>
           )}
+          <MarkAttendance onMarked={handleAttendanceMarked} />
         </div>
+
+        {/* Leave Request */}
+        <div className="today-status">
+          <h2>Leave Request</h2>
+          {leaveMsg && <div className="success-message">{leaveMsg}</div>}
+          <div className="status-pending">
+            <button className="scan-now-btn" onClick={() => setShowLeaveForm(true)}>Request Leave</button>
+          </div>
+        </div>
+
+        {showLeaveForm && (
+          <div className="modal-overlay">
+            <div className="modal">
+              <h2>Leave Request</h2>
+              <form onSubmit={submitLeaveRequest}>
+                <div className="form-group">
+                  <label>Reason</label>
+                  <textarea value={leaveForm.reason} onChange={e => setLeaveForm({...leaveForm, reason: e.target.value})} required rows={3} />
+                </div>
+                <div className="form-group">
+                  <label>From Date</label>
+                  <input type="date" value={leaveForm.from_date} onChange={e => setLeaveForm({...leaveForm, from_date: e.target.value})} required />
+                </div>
+                <div className="form-group">
+                  <label>To Date</label>
+                  <input type="date" value={leaveForm.to_date} onChange={e => setLeaveForm({...leaveForm, to_date: e.target.value})} required />
+                </div>
+                <div className="modal-actions">
+                  <button type="submit" className="submit-btn">Submit</button>
+                  <button type="button" className="cancel-btn" onClick={() => setShowLeaveForm(false)}>Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* Attendance History */}
 
@@ -292,6 +334,14 @@ const Dashboard = () => {
               No attendance records found
             </p>
 
+          )}
+
+          {hasMore && (
+            <div className="load-more-container">
+              <button className="load-more-btn" onClick={() => setPage(p => p + 1)} disabled={loading}>
+                {loading ? 'Loading...' : 'Load More'}
+              </button>
+            </div>
           )}
 
         </div>

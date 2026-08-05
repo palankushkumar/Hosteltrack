@@ -1,6 +1,17 @@
 .dashboard-container {
   min-height: 100vh;
   background: #f8fafc;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.dashboard-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 
@@ -64,6 +75,8 @@
   text-align: center;
   width: 100%;
   max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .stats-grid {
@@ -73,6 +86,8 @@
   margin-bottom: 2rem;
   width: 100%;
   max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .stat-card {
@@ -117,7 +132,8 @@
   color: #0ea5e9;
 }
 
-.today-status {
+.today-status,
+.mark-section {
   background: white;
   padding: 2rem;
   border-radius: 15px;
@@ -125,9 +141,12 @@
   width: 100%;
   max-width: 900px;
   text-align: center;
+  margin-left: auto;
+  margin-right: auto;
 }
 
-.today-status h2 {
+.today-status h2,
+.mark-section h2 {
   margin: 0 0 1.5rem 0;
   color: #1e293b;
   font-size: 1.5rem;
@@ -173,6 +192,8 @@
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
   width: 100%;
   max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .attendance-history h2 {
@@ -302,7 +323,8 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   width: 100%;
   max-width: 900px;
-  justify-content: center;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .profile-left {
@@ -376,4 +398,264 @@
     grid-template-columns: 1fr;
   }
 
+}
+
+/* Embedded Mark Attendance */
+.mark-scan-header p {
+  margin: 0 0 1rem 0;
+  color: #64748b;
+  font-size: 0.95rem;
+}
+
+.mark-attendance {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-top: 1rem;
+}
+
+.mark-qr-display {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.mark-qr-display h4 {
+  color: #475569;
+  margin-bottom: 0.75rem;
+}
+
+.mark-qr-image {
+  width: 200px;
+  height: 200px;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.5rem;
+  background: white;
+}
+
+.qr-code-text {
+  font-family: monospace;
+  font-size: 0.75rem;
+  color: #64748b;
+  word-break: break-all;
+  margin-top: 0.5rem;
+}
+
+.expiry-info {
+  color: #ef4444;
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
+
+.mark-scanner-content .manual-input-section {
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.mark-scanner-content .manual-input-section h4 {
+  color: #475569;
+  margin-bottom: 0.5rem;
+}
+
+.mark-scanner-content .manual-input-section label {
+  display: block;
+  color: #475569;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.mark-scanner-content .qr-input {
+  width: 100%;
+  max-width: 380px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+  box-sizing: border-box;
+}
+
+.mark-scanner-content .submit-code-btn,
+.mark-scanner-content .refresh-btn {
+  padding: 0.6rem 1.25rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: white;
+  margin: 0.25rem;
+}
+
+.mark-scanner-content .refresh-btn {
+  background: #475569;
+}
+
+.mark-scan-result {
+  text-align: center;
+}
+
+.mark-scan-result .result-section {
+  margin-bottom: 0.75rem;
+}
+
+.mark-scan-result h4 {
+  color: #475569;
+  margin-bottom: 0.25rem;
+}
+
+.mark-scan-result .qr-data {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: #1e293b;
+  word-break: break-all;
+}
+
+.mark-scan-result .accuracy {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.mark-scan-result .action-buttons {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+
+.mark-scan-result .location-btn,
+.mark-scan-result .mark-btn,
+.mark-scan-result .reset-btn {
+  padding: 0.6rem 1.25rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  color: white;
+}
+
+.mark-scan-result .location-btn {
+  background: #0284c7;
+}
+
+.mark-scan-result .mark-btn {
+  background: #16a34a;
+}
+
+.mark-scan-result .reset-btn {
+  background: #6c757d;
+}
+
+/* Modal Styles (shared with Dashboard) */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.modal {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.modal h2 {
+  margin-bottom: 1.5rem;
+  color: #1e293b;
+}
+
+.modal .form-group {
+  margin-bottom: 1rem;
+}
+
+.modal .form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.modal .form-group textarea,
+.modal .form-group input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.modal-actions .submit-btn {
+  flex: 1;
+  padding: 0.75rem;
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.modal-actions .cancel-btn {
+  flex: 1;
+  padding: 0.75rem;
+  background: #e2e8f0;
+  color: #475569;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.success-message {
+  background: #d4edda;
+  color: #155724;
+  padding: 0.75rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}
+
+/* Load More Button */
+.load-more-container {
+  text-align: center;
+  margin-top: 1.5rem;
+}
+
+.load-more-btn {
+  padding: 0.75rem 2rem;
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.load-more-btn:hover {
+  opacity: 0.9;
+}
+
+.load-more-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

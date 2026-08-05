@@ -1,16 +1,13 @@
 const express = require('express');
-const { getDashboardStats, getAllStudents, getAttendanceReport } = require('../controllers/wardenController');
-const { authenticateToken } = require('../middleware/auth');
+const { getDashboardStats, getAllStudents, getAttendanceReport, exportAttendanceCSV, addStudent } = require('../controllers/wardenController');
+const { authenticateToken, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Get dashboard statistics
-router.get('/dashboard', authenticateToken, getDashboardStats);
-
-// Get all students
-router.get('/students', authenticateToken, getAllStudents);
-
-// Get attendance report
-router.get('/attendance-report', authenticateToken, getAttendanceReport);
+router.get('/dashboard', authenticateToken, requireRole('warden'), getDashboardStats);
+router.get('/students', authenticateToken, requireRole('warden'), getAllStudents);
+router.get('/attendance-report', authenticateToken, requireRole('warden'), getAttendanceReport);
+router.get('/attendance/export', authenticateToken, requireRole('warden'), exportAttendanceCSV);
+router.post('/students', authenticateToken, requireRole('warden'), addStudent);
 
 module.exports = router;

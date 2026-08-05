@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+// In production, the backend serves both the frontend and the API on the same origin.
+// Use a relative /api path so it works wherever the app is deployed.
+const API_BASE_URL = process.env.REACT_APP_API_URL ||
+  (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:5000/api');
 
 // Create axios instance with default config
 const api = axios.create({
@@ -65,6 +68,21 @@ export const wardenAPI = {
   getDashboardStats: () => api.get('/warden/dashboard'),
   getAllStudents: (params = {}) => api.get('/warden/students', { params }),
   getAttendanceReport: (params = {}) => api.get('/warden/attendance-report', { params }),
+  exportAttendance: (params = {}) => api.get('/warden/attendance/export', { params, responseType: 'blob' }),
+  addStudent: (data) => api.post('/warden/students', data),
+};
+
+// Leave API calls
+export const leaveAPI = {
+  getAll: (params = {}) => api.get('/leave', { params }),
+  create: (data) => api.post('/leave', data),
+  updateStatus: (id, status) => api.patch(`/leave/${id}/status`, { status }),
+};
+
+// Notification API calls
+export const notificationAPI = {
+  getAll: () => api.get('/notifications'),
+  markAsRead: (id) => api.patch(`/notifications/${id}/read`),
 };
 
 // Health check
