@@ -181,7 +181,7 @@ const DashboardContent = ({ stats }) => {
           <div className="stat-icon">📝</div>
           <div className="stat-info">
             <h3>Pending Leaves</h3>
-            <p className="stat-number">00</p>
+            <p className="stat-number">{stats.pendingLeaves || 0}</p>
           </div>
         </div>
       </div>
@@ -296,7 +296,11 @@ const StudentsContent = ({ students, onAdd }) => {
 
 // Attendance Content Component
 const AttendanceContent = ({ report }) => {
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const getLocalToday = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const [selectedDate, setSelectedDate] = useState(getLocalToday);
   const [localReport, setLocalReport] = useState(report);
   const [loading, setLoading] = useState(false);
 

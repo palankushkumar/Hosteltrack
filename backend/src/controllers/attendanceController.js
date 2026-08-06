@@ -1,5 +1,6 @@
 const { pool } = require('../utils/database');
 const { isWithinHostelRange, getHostelCoordinates } = require('../utils/gpsUtils');
+const { getLocalDateString } = require('../utils/dateUtils');
 
 // Mark attendance
 const markAttendance = async (req, res) => {
@@ -38,7 +39,8 @@ const markAttendance = async (req, res) => {
     const status = isInRange ? 'Present' : 'Absent';
 
     // Check if attendance already marked for today
-    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const today = getLocalDateString(now);
     const [existingAttendance] = await pool.execute(
       'SELECT id FROM attendance WHERE user_id = ? AND date = ?',
       [userId, today]
@@ -49,7 +51,6 @@ const markAttendance = async (req, res) => {
     }
 
     // Mark attendance
-    const now = new Date();
     const date = today;
     const time = now.toTimeString().split(' ')[0];
 
@@ -129,7 +130,7 @@ const getAttendanceHistory = async (req, res) => {
 const getTodayAttendance = async (req, res) => {
   try {
     const userId = req.user.userId;
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalDateString();
 
     const [attendance] = await pool.execute(
       'SELECT * FROM attendance WHERE user_id = ? AND date = ?',

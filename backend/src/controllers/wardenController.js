@@ -1,9 +1,10 @@
 const { pool } = require('../utils/database');
+const { getLocalDateString } = require('../utils/dateUtils');
 
 // Get dashboard statistics
 const getDashboardStats = async (req, res) => {
   try {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalDateString();
 
     // Get total students
     const [totalStudents] = await pool.execute(
@@ -23,6 +24,12 @@ const getDashboardStats = async (req, res) => {
       [today, 'Absent']
     );
 
+    // Get pending leave requests
+    const [pendingLeaves] = await pool.execute(
+      'SELECT COUNT(*) as count FROM leave_requests WHERE status = ?',
+      ['pending']
+    );
+
     // Get recent activity
     const [recentActivity] = await pool.execute(
       `SELECT a.*, u.name, u.student_id 
@@ -36,6 +43,7 @@ const getDashboardStats = async (req, res) => {
       totalStudents: totalStudents[0].count,
       presentToday: presentToday[0].count,
       absentToday: absentToday[0].count,
+      pendingLeaves: pendingLeaves[0].count,
       recentActivity
     });
   } catch (error) {
@@ -68,7 +76,7 @@ const getAllStudents = async (req, res) => {
 const getAttendanceReport = async (req, res) => {
   try {
     const { date } = req.query;
-    const targetDate = date || new Date().toISOString().split('T')[0];
+    const targetDate = date || getLocalDateString();
 
     const [attendance] = await pool.execute(
       `SELECT a.*, u.name, u.student_id, u.department, u.room_no 
@@ -103,7 +111,7 @@ const getAttendanceReport = async (req, res) => {
 const exportAttendanceCSV = async (req, res) => {
   try {
     const { date } = req.query;
-    const targetDate = date || new Date().toISOString().split('T')[0];
+    const targetDate = date || getLocalDateString();
 
     const [attendance] = await pool.execute(
       `SELECT u.student_id, u.name, u.department, u.room_no, 

@@ -5,6 +5,7 @@ import { getCurrentPosition, formatCoordinates } from '../utils/gpsUtils';
 
 const MarkAttendance = ({ onMarked }) => {
   const [qrData, setQrData] = useState('');
+  const [manualCode, setManualCode] = useState('');
   const [location, setLocation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -29,47 +30,6 @@ const MarkAttendance = ({ onMarked }) => {
     if (mountedRef.current) fn(value);
   }, []);
 
-  const startCamera = async () => {
-    setCameraActive(true);
-    setScanMode('camera');
-    try {
-      const reader = new Html5Qrcode('dash-qr-reader');
-      readerRef.current = reader;
-      await reader.start(
-        { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decodedText) => {
-          reader.stop();
-          readerRef.current = null;
-          setCameraActive(false);
-          setScanMode('done');
-          onScanSuccess(decodedText);
-        },
-        () => {}
-      );
-    } catch {
-      setMessage('Camera access denied. Use manual entry instead.');
-      setMessageType('error');
-      setCameraActive(false);
-    }
-  };
-
-  const stopCamera = async () => {
-    if (readerRef.current) {
-      try { await readerRef.current.stop(); } catch {}
-      readerRef.current = null;
-    }
-    setCameraActive(false);
-  };
-
-  const onScanSuccess = useCallback(async (decodedText) => {
-    safeSet(setQrData, decodedText);
-    safeSet(setScanMode, 'done');
-    safeSet(setMessage, 'QR Code captured! Getting your location...');
-    safeSet(setMessageType, 'success');
-    await getLocation();
-  }, [safeSet]);
-
   const getLocation = async () => {
     setLoading(true);
     try {
@@ -83,6 +43,73 @@ const MarkAttendance = ({ onMarked }) => {
     } finally {
       safeSet(setLoading, false);
     }
+  };
+
+  const onScanSuccess = useCallback(async (decodedText) => {
+    safeSet(setQrData, decodedText);
+    safeSet(setScanMode, 'done');
+    safeSet(setMessage, 'QR Code captured! Getting your location...');
+    safeSet(setMessageType, 'success');
+    await getLocation();
+  }, [safeSet]);
+
+  // Start camera only after the reader div has been rendered
+  useEffect(() => {
+    if (scanMode !== 'camera') return;
+
+    let reader = null;
+    try {
+      reader = new Html5Qrcode('dash-qr-reader');
+      readerRef.current = reader;
+      reader.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          if (readerRef.current === reader) {
+            reader.stop()
+              .then(() => {
+                if (mountedRef.current) {
+                  readerRef.current = null;
+                  setCameraActive(false);
+                  setScanMode('done');
+                  onScanSuccess(decodedText);
+                }
+              })
+              .catch(() => {});
+          }
+        },
+        () => {}
+      ).catch(() => {
+        safeSet(setMessage, 'Camera access denied. Use manual entry instead.');
+        safeSet(setMessageType, 'error');
+        safeSet(setCameraActive, false);
+        safeSet(setScanMode, 'manual');
+      });
+    } catch {
+      safeSet(setMessage, 'Camera access denied. Use manual entry instead.');
+      safeSet(setMessageType, 'error');
+      safeSet(setCameraActive, false);
+      safeSet(setScanMode, 'manual');
+    }
+
+    return () => {
+      if (reader) {
+        try { reader.stop().catch(() => {}); } catch {}
+        readerRef.current = null;
+      }
+    };
+  }, [scanMode, onScanSuccess, safeSet]);
+
+  const startCamera = () => {
+    setMessage('');
+    setMessageType('');
+    setCameraActive(true);
+    setScanMode('camera');
+  };
+
+  const stopCamera = () => {
+    setCameraActive(false);
+    setScanMode('manual');
   };
 
   const markAttendance = async () => {
@@ -116,6 +143,7 @@ const MarkAttendance = ({ onMarked }) => {
   const resetScanner = () => {
     stopCamera();
     setQrData('');
+    setManualCode('');
     setLocation(null);
     setMessage('');
     setMessageType('');
@@ -158,14 +186,19 @@ const MarkAttendance = ({ onMarked }) => {
               <label>Paste the QR code data from the warden's QR code:</label>
               <input
                 type="text"
-                value={qrData}
-                onChange={e => setQrData(e.target.value)}
+                value={manualCode}
+                onChange={e => setManualCode(e.target.value)}
                 placeholder="Paste the QR code data here"
                 className="qr-input"
               />
               <button
-                onClick={() => onScanSuccess(qrData.trim())}
-                disabled={!qrData.trim() || loading}
+                onClick={() => {
+                  const code = manualCode.trim();
+                  if (!code) return;
+                  setManualCode('');
+                  onScanSuccess(code);
+                }}
+                disabled={!manualCode.trim() || loading}
                 className="submit-code-btn"
               >
                 Submit Code
