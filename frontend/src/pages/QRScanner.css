@@ -235,31 +235,6 @@
   color: white;
 }
 
-.scanner-subtitle {
-  text-align: center;
-  color: #64748b;
-  margin-bottom: 0.25rem;
-}
-
-.scanner-user {
-  text-align: center;
-  color: #475569;
-  font-weight: 600;
-  margin-bottom: 1rem;
-}
-
-.scanner-already-marked {
-  background: #d4edda;
-  color: #155724;
-  padding: 1rem;
-  border-radius: 8px;
-  text-align: center;
-}
-
-.scanner-already-marked strong {
-  text-transform: capitalize;
-}
-
 /* Scan Mode Toggle */
 .scan-mode-toggle {
   display: flex;

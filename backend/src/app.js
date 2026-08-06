@@ -1,6 +1,5 @@
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 require('dotenv').config();
 
 // Database functions
@@ -20,6 +19,11 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Test Route
+app.get('/', (req, res) => {
+  res.send('Hostel Attendance Backend Running...');
+});
 
 // API Test Route
 app.get('/api', (req, res) => {
@@ -57,23 +61,9 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// Serve the built frontend (production)
-const frontendBuildPath = path.join(__dirname, '..', '..', 'frontend', 'build');
-const isProduction = process.env.NODE_ENV === 'production';
-
-if (isProduction) {
-  // Static assets from the React build
-  app.use(express.static(frontendBuildPath));
-
-  // SPA fallback: serve index.html for all non-API routes
-  app.get(/^(?!\/api(\/|$)).*/, (req, res) => {
-    res.sendFile(path.join(frontendBuildPath, 'index.html'));
-  });
-}
-
-// 404 handler for API routes
-app.use('/api', (req, res) => {
-  res.status(404).json({ message: 'API endpoint not found' });
+// 404 handler
+app.use('*', (req, res) => {
+  res.status(404).json({ message: 'Route not found' });
 });
 
 // Global error handler

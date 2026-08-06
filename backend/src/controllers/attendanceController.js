@@ -1,6 +1,5 @@
 const { pool } = require('../utils/database');
 const { isWithinHostelRange, getHostelCoordinates } = require('../utils/gpsUtils');
-const { getLocalDateString } = require('../utils/dateUtils');
 
 // Mark attendance
 const markAttendance = async (req, res) => {
@@ -39,8 +38,7 @@ const markAttendance = async (req, res) => {
     const status = isInRange ? 'Present' : 'Absent';
 
     // Check if attendance already marked for today
-    const now = new Date();
-    const today = getLocalDateString(now);
+    const today = new Date().toISOString().split('T')[0];
     const [existingAttendance] = await pool.execute(
       'SELECT id FROM attendance WHERE user_id = ? AND date = ?',
       [userId, today]
@@ -51,12 +49,19 @@ const markAttendance = async (req, res) => {
     }
 
     // Mark attendance
+    const now = new Date();
     const date = today;
     const time = now.toTimeString().split(' ')[0];
 
     const [result] = await pool.execute(
       'INSERT INTO attendance (user_id, student_id, date, time, latitude, longitude, status, qr_code_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       [userId, studentId, date, time, latitude, longitude, status, qrData]
+    );
+
+    // Mark QR code as used
+    await pool.execute(
+      'UPDATE qr_codes SET is_active = FALSE WHERE code_data = ?',
+      [qrData]
     );
 
     res.status(201).json({
@@ -82,16 +87,16 @@ const getAttendanceHistory = async (req, res) => {
   try {
     const userId = req.user.userId;
     const { limit = 30, offset = 0 } = req.query;
-    const limitNum = Math.max(1, Math.min(parseInt(limit) || 30, 100));
-    const offsetNum = Math.max(0, parseInt(offset) || 0);
+    const limitNum = Math.min(parseInt(limit) || 30, 100);
+    const offsetNum = parseInt(offset) || 0;
 
-    const [attendance] = await pool.execute(
+    const [attendance] = await pool.query(
       `SELECT id, date, time, latitude, longitude, status, qr_code_data, created_at 
        FROM attendance 
        WHERE user_id = ? 
        ORDER BY date DESC, time DESC 
-       LIMIT ${limitNum} OFFSET ${offsetNum}`,
-      [userId]
+       LIMIT ? OFFSET ?`,
+      [userId, limitNum, offsetNum]
     );
 
     const [countResult] = await pool.execute(
@@ -130,7 +135,7 @@ const getAttendanceHistory = async (req, res) => {
 const getTodayAttendance = async (req, res) => {
   try {
     const userId = req.user.userId;
-    const today = getLocalDateString();
+    const today = new Date().toISOString().split('T')[0];
 
     const [attendance] = await pool.execute(
       'SELECT * FROM attendance WHERE user_id = ? AND date = ?',

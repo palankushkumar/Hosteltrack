@@ -1,5 +1,4 @@
 const mysql = require('mysql2/promise');
-const bcrypt = require('bcryptjs');
 require('dotenv').config();
 
 const dbConfig = {
@@ -129,22 +128,6 @@ const initializeDatabase = async () => {
     `);
     
     console.log('Database tables initialized successfully');
-
-    // Seed default accounts so the app is usable out of the box
-    const defaultWardenEmail = 'warden@hostel.com';
-    const [existingWarden] = await connection.execute(
-      'SELECT id FROM users WHERE (email = ? OR student_id = ?) LIMIT 1',
-      [defaultWardenEmail, 'WARDEN001']
-    );
-    if (existingWarden.length === 0) {
-      const hashed = await bcrypt.hash('warden12345', 10);
-      await connection.execute(
-        `INSERT INTO users (name, email, password, student_id, user_type) VALUES (?, ?, ?, ?, 'warden')`,
-        ['Warden', defaultWardenEmail, hashed, 'WARDEN001']
-      );
-      console.log('Default warden created:', defaultWardenEmail);
-    }
-
     connection.release();
   } catch (error) {
     console.error('Error initializing database:', error);

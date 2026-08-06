@@ -73,6 +73,12 @@ const validateQRCode = async (req, res) => {
       return res.status(400).json({ message: 'Invalid or expired QR code' });
     }
 
+    // Mark QR code as used (optional - prevents multiple uses)
+    await pool.execute(
+      'UPDATE qr_codes SET is_active = FALSE WHERE code_data = ?',
+      [qrData]
+    );
+
     res.status(200).json({
       message: 'QR code validated successfully',
       valid: true

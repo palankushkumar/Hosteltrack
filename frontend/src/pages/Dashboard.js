@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { attendanceAPI, leaveAPI } from '../services/api';
 import { useAuth } from '../utils/AuthContext';
-import MarkAttendance from '../components/MarkAttendance';
 import './Dashboard.css';
 
 const Dashboard = () => {
   const [attendanceHistory, setAttendanceHistory] = useState([]);
-  const [todayAttendance, setTodayAttendance] = useState(null);
   const [statistics, setStatistics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -20,19 +18,10 @@ const Dashboard = () => {
 
   const { user } = useAuth();
 
-  const fetchDashboardData = useCallback(async () => {
+  const fetchDashboardData = async () => {
     try {
       setLoading(true);
       setError('');
-
-      if (page === 0) {
-        try {
-          const todayResponse = await attendanceAPI.getToday();
-          setTodayAttendance(todayResponse.data);
-        } catch (err) {
-          setTodayAttendance({ marked: false });
-        }
-      }
 
       try {
         const historyResponse = await attendanceAPI.getHistory({ limit: pageSize, offset: page * pageSize });
@@ -52,16 +41,11 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [page]);
+  };
 
   useEffect(() => {
     fetchDashboardData();
-  }, [fetchDashboardData]);
-
-  const handleAttendanceMarked = useCallback(() => {
-    setPage(0);
-    fetchDashboardData();
-  }, [fetchDashboardData]);
+  }, [page]);
 
   const submitLeaveRequest = async (e) => {
     e.preventDefault();
@@ -216,23 +200,6 @@ const Dashboard = () => {
 
         </div>
 
-        {/* Mark Attendance */}
-        <div className="mark-section">
-          <h2>Mark Attendance</h2>
-          {todayAttendance?.marked && (
-            <div className="status-marked">
-              <p>
-                Attendance already marked today as{' '}
-                <span style={{ color: getStatusColor(todayAttendance.attendance?.status) }}>
-                  {todayAttendance.attendance?.status}
-                </span>{' '}
-                at {formatTime(todayAttendance.attendance?.time)}
-              </p>
-            </div>
-          )}
-          <MarkAttendance onMarked={handleAttendanceMarked} />
-        </div>
-
         {/* Leave Request */}
         <div className="today-status">
           <h2>Leave Request</h2>
@@ -316,9 +283,9 @@ const Dashboard = () => {
 
                   <div className="location">
 
-                    {record.latitude?.toFixed(4) || 'N/A'},
+                    {record.latitude ? Number(record.latitude).toFixed(4) : 'N/A'},
                     {' '}
-                    {record.longitude?.toFixed(4) || 'N/A'}
+                    {record.longitude ? Number(record.longitude).toFixed(4) : 'N/A'}
 
                   </div>
 

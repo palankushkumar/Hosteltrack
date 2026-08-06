@@ -1,9 +1,6 @@
 import axios from 'axios';
 
-// In production, the backend serves both the frontend and the API on the same origin.
-// Use a relative /api path so it works wherever the app is deployed.
-const API_BASE_URL = process.env.REACT_APP_API_URL ||
-  (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:5000/api');
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 // Create axios instance with default config
 const api = axios.create({

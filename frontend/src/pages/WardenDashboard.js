@@ -181,7 +181,7 @@ const DashboardContent = ({ stats }) => {
           <div className="stat-icon">📝</div>
           <div className="stat-info">
             <h3>Pending Leaves</h3>
-            <p className="stat-number">{stats.pendingLeaves || 0}</p>
+            <p className="stat-number">00</p>
           </div>
         </div>
       </div>
@@ -296,11 +296,7 @@ const StudentsContent = ({ students, onAdd }) => {
 
 // Attendance Content Component
 const AttendanceContent = ({ report }) => {
-  const getLocalToday = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  };
-  const [selectedDate, setSelectedDate] = useState(getLocalToday);
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [localReport, setLocalReport] = useState(report);
   const [loading, setLoading] = useState(false);
 
@@ -375,7 +371,7 @@ const AttendanceContent = ({ report }) => {
                   <td>{record.name}</td>
                   <td>{record.time}</td>
                   <td><span className={`status-badge ${record.status.toLowerCase()}`}>{record.status}</span></td>
-                  <td>{`${record.latitude?.toFixed(4) || 'N/A'}, ${record.longitude?.toFixed(4) || 'N/A'}`}</td>
+                  <td>{`${record.latitude ? Number(record.latitude).toFixed(4) : 'N/A'}, ${record.longitude ? Number(record.longitude).toFixed(4) : 'N/A'}`}</td>
                 </tr>
               ))
             ) : (
