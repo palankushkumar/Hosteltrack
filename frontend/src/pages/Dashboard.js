@@ -150,7 +150,7 @@ const Dashboard = () => {
 
               <div className="detail-box">
                 <span className="label">Hostel</span>
-                <span>{user?.hostel || 'Boys Hostel - A Block'}</span>
+                <span>{user?.hostel || 'BGSBU Hostel - A Block'}</span>
               </div>
 
               <div className="detail-box">

@@ -27,10 +27,11 @@ function isWithinHostelRange(userLat, userLng, hostelLat, hostelLng, radius) {
 }
 
 // Get hostel coordinates from environment variables
+// Default: Baba Ghulam Shah Badshah University (BGSBU), Rajouri
 function getHostelCoordinates() {
   return {
-    lat: parseFloat(process.env.HOSTEL_LAT) || 28.6139,
-    lng: parseFloat(process.env.HOSTEL_LNG) || 77.2090,
+    lat: parseFloat(process.env.HOSTEL_LAT) || 33.397129,
+    lng: parseFloat(process.env.HOSTEL_LNG) || 74.348072,
     radius: parseInt(process.env.HOSTEL_RADIUS) || 100 // meters
   };
 }
